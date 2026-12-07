@@ -1,0 +1,150 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isSuperAdmin() {
+      return isSignedIn() && (
+        request.auth.token.superAdmin == true ||
+        request.auth.token.role in ['SUPER_ADMIN', 'Super Admin'] ||
+        (request.auth.token.admin == true && (
+          !('role' in request.auth.token) ||
+          request.auth.token.role in ['SUPER_ADMIN', 'Super Admin', 'ADMIN']
+        ))
+      );
+    }
+
+    function isVerifiedSignedIn() {
+      return isSignedIn() && (
+        request.auth.token.email_verified == true ||
+        request.auth.token.phone_number != null ||
+        request.auth.token.firebase.sign_in_provider == 'google.com' ||
+        isSuperAdmin()
+      );
+    }
+
+    function isAppDeveloper(appId) {
+      return isSignedIn() &&
+        firestore.exists(/databases/(default)/documents/apps/$(appId)) &&
+        (
+          firestore.get(/databases/(default)/documents/apps/$(appId)).data.developerId == request.auth.uid ||
+          firestore.get(/databases/(default)/documents/apps/$(appId)).data.developerUid == request.auth.uid
+        );
+    }
+
+    function isValidApkUpload() {
+      return request.resource == null || (
+        request.resource.size > 0 &&
+        request.resource.size <= 2147483648 &&
+        (
+          request.resource.contentType == 'application/vnd.android.package-archive' ||
+          request.resource.contentType == 'application/octet-stream' ||
+          request.resource.contentType == 'application/zip'
+        )
+      );
+    }
+
+    // Strictly Super Admin custom-claim-only storage path
+    match /admin/{allPaths=**} {
+      allow read, write: if isSuperAdmin();
+    }
+
+    // Canonical store APK releases path: apps/{appId}/releases/{versionCode}/app.apk
+    // Only authenticated, verified users may read/download APK files; only owning developer or Super Admin may write.
+    match /apps/{appId}/releases/{allPaths=**} {
+      allow read: if isVerifiedSignedIn();
+      allow write: if isVerifiedSignedIn() &&
+        (isSuperAdmin() || isAppDeveloper(appId)) &&
+        isValidApkUpload();
+    }
+
+    match /apps/{appId}/apks/{allPaths=**} {
+      allow read: if isVerifiedSignedIn();
+      allow write: if isVerifiedSignedIn() &&
+        (isSuperAdmin() || isAppDeveloper(appId)) &&
+        isValidApkUpload();
+    }
+
+    match /apps/{appId}/icons/{allPaths=**} {
+      allow read: if true;
+      allow write: if isSignedIn() &&
+        (isSuperAdmin() || isAppDeveloper(appId)) && (
+          request.resource == null ||
+          (request.resource.size <= 10 * 1024 * 1024 && request.resource.contentType.matches('image/.*'))
+        );
+    }
+
+    match /apps/{appId}/screenshots/{allPaths=**} {
+      allow read: if true;
+      allow write: if isSignedIn() &&
+        (isSuperAdmin() || isAppDeveloper(appId)) && (
+          request.resource == null ||
+          (request.resource.size <= 15 * 1024 * 1024 && request.resource.contentType.matches('image/.*'))
+        );
+    }
+
+    // Developer staging/release APK paths scoped strictly to owning developer or Super Admin
+    match /apks/{appId}/{allPaths=**} {
+      allow read: if isVerifiedSignedIn();
+      allow write: if isVerifiedSignedIn() &&
+        (isSuperAdmin() || isAppDeveloper(appId)) &&
+        isValidApkUpload();
+    }
+
+    match /apk-pending/{developerUid}/{appId}/{allPaths=**} {
+      allow read: if isSuperAdmin() || (isVerifiedSignedIn() && request.auth.uid == developerUid);
+      allow write: if isVerifiedSignedIn() &&
+        (isSuperAdmin() || (request.auth.uid == developerUid && isAppDeveloper(appId))) &&
+        isValidApkUpload();
+    }
+
+    // Approved/published APKs: only Super Admin custom claim may write/approve into published storage
+    match /apk-published/{appId}/{allPaths=**} {
+      allow read: if isVerifiedSignedIn();
+      allow write: if isSuperAdmin() && isValidApkUpload();
+    }
+
+    // Canonical self-update APKs: store_updates/<versionCode>/moonask-store.apk
+    // Authenticated, verified users can read/download; only Super Admin custom claim can write.
+    match /store_updates/{allPaths=**} {
+      allow read: if isVerifiedSignedIn();
+      allow write: if isSuperAdmin() && isValidApkUpload();
+    }
+
+    // Legacy self-update APKs path kept for backward compatibility
+    match /store-self-updates/{versionCode}/{fileName} {
+      allow read: if isVerifiedSignedIn();
+      allow write: if isSuperAdmin() && isValidApkUpload();
+    }
+
+    // App icons & screenshots: public read, owning developer or Super Admin write
+    match /icons/{appId}/{fileName} {
+      allow read: if true;
+      allow write: if isSignedIn() &&
+        (isSuperAdmin() || isAppDeveloper(appId)) && (
+          request.resource == null ||
+          (request.resource.size <= 10 * 1024 * 1024 && request.resource.contentType.matches('image/.*'))
+        );
+    }
+
+    match /screenshots/{appId}/{fileName} {
+      allow read: if true;
+      allow write: if isSignedIn() &&
+        (isSuperAdmin() || isAppDeveloper(appId)) && (
+          request.resource == null ||
+          (request.resource.size <= 15 * 1024 * 1024 && request.resource.contentType.matches('image/.*'))
+        );
+    }
+
+    // Developer & user profile images
+    match /profiles/{uid}/{fileName} {
+      allow read: if true;
+      allow write: if isSignedIn() && (request.auth.uid == uid || isSuperAdmin()) && (
+        request.resource == null ||
+        (request.resource.size <= 10 * 1024 * 1024 && request.resource.contentType.matches('image/.*'))
+      );
+    }
+  }
+}

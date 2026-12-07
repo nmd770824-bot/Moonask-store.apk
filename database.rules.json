@@ -1,0 +1,47 @@
+{
+  "rules": {
+    "apps": {
+      ".read": true,
+      "$appId": {
+        ".write": "auth != null && (auth.token.email == 'uddinsknijam102@gmail.com' || auth.token.email == 'nmd770824@gmail.com' || auth.token.admin == true || data.child('developerId').val() == auth.uid || !data.exists())",
+        "downloadCount": {
+          ".write": "auth != null"
+        },
+        "downloadsCount": {
+          ".write": "auth != null"
+        },
+        "installStarted": {
+          ".write": "auth != null"
+        },
+        "installCompleted": {
+          ".write": "auth != null"
+        }
+      }
+    },
+    "storeUpdates": {
+      ".read": true,
+      ".write": "auth != null && (auth.token.email == 'uddinsknijam102@gmail.com' || auth.token.email == 'nmd770824@gmail.com' || auth.token.admin == true)"
+    },
+    "store_self_update": {
+      ".read": true,
+      ".write": "auth != null && (auth.token.email == 'uddinsknijam102@gmail.com' || auth.token.email == 'nmd770824@gmail.com' || auth.token.admin == true)"
+    },
+    "presence": {
+      ".read": "auth != null",
+      "$deviceId": {
+        ".write": "!newData.exists() || (newData.hasChild('deviceId') && ((newData.hasChild('lastSeen') && newData.child('lastSeen').isNumber()) || (newData.hasChild('lastSeenAt') && newData.child('lastSeenAt').isNumber())))"
+      }
+    },
+    "admin_sync": {
+      ".read": "auth != null && (auth.token.email == 'uddinsknijam102@gmail.com' || auth.token.email == 'nmd770824@gmail.com' || auth.token.admin == true)",
+      "connected_admins": {
+        "$uid": {
+          ".write": "auth != null && auth.uid == $uid && (auth.token.email == 'uddinsknijam102@gmail.com' || auth.token.email == 'nmd770824@gmail.com' || auth.token.admin == true)"
+        }
+      },
+      "events": {
+        ".write": "auth != null && (auth.token.email == 'uddinsknijam102@gmail.com' || auth.token.email == 'nmd770824@gmail.com' || auth.token.admin == true)"
+      }
+    }
+  }
+}

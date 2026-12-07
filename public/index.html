@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MoonAsk Store — Official Android App Store (moonaskstore.com)</title>
+  <meta name="description" content="Official MoonAsk Store web app (moonaskstore.com) — Discover, upload, verify, and install Android APKs directly from your browser or Home screen shortcut." />
+  <meta name="keywords" content="MoonAsk Store, moonaskstore.com, MoonAsk Android APK Store, APK download, Android apps" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://moonaskstore.com/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="MoonAsk Store" />
+  <meta property="og:title" content="MoonAsk Store — Android App Distribution Platform" />
+  <meta property="og:description" content="Discover, review, and download verified Android APKs directly from your Chrome browser or Home screen app shortcut." />
+  <meta property="og:url" content="https://moonaskstore.com/" />
+  <meta property="og:image" content="/icons/icon-512.png" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="MoonAsk Store" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  <link rel="stylesheet" href="/styles.css" />
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "MoonAsk Store",
+      "alternateName": "moonaskstore.com",
+      "url": "https://moonaskstore.com/",
+      "applicationCategory": "UtilitiesApplication",
+      "operatingSystem": "Android, Web",
+      "description": "Official MoonAsk Store web portal for discovering, uploading, verifying, and downloading Android APK releases."
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <img class="brand-badge-img" src="/icons/icon-192.png" alt="MoonAsk Store icon" />
+        <div>
+          <div>MoonAsk Store</div>
+          <div style="font-size:0.72rem;color:var(--muted);font-weight:500;">Official Web App • moonaskstore.com</div>
+        </div>
+      </div>
+
+      <nav class="nav-pills" aria-label="Primary Navigation">
+        <button class="pill-btn active" data-view="discover">Discover</button>
+        <button class="pill-btn" data-view="developer">Developer Console</button>
+        <button class="pill-btn admin-pill" data-view="admin">Super Admin</button>
+      </nav>
+
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <button id="check-store-updates-btn" class="btn btn-outline">Check for Updates</button>
+        <button id="install-pwa-btn" class="btn btn-emerald">Install App</button>
+        <span id="user-badge" style="font-size:0.82rem;color:var(--muted);">Guest Explorer</span>
+        <button id="open-auth-btn" class="btn btn-primary">Sign In</button>
+        <button id="signout-btn" class="btn btn-outline hidden">Sign Out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- DISCOVER VIEW -->
+    <section id="view-discover">
+      <div id="store-update-banner" class="panel hidden" style="border-color:rgba(6,182,212,0.55);background:rgba(6,182,212,0.1);margin-bottom:14px;">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;">
+          <div>
+            <span class="badge badge-published">Store Update Available</span>
+            <h3 id="store-update-title" style="margin:6px 0 4px;">MoonAsk Store Update Ready</h3>
+            <div id="store-update-meta" style="font-size:0.84rem;color:var(--muted);"></div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <a id="store-update-download-btn" href="#" target="_blank" rel="noopener noreferrer" download class="btn btn-emerald" style="text-decoration:none;">Update Now</a>
+            <button id="store-update-dismiss-btn" type="button" class="btn btn-outline">Later</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="store-update-toast" class="hidden" style="margin-bottom:12px;"></div>
+
+      <div class="hero">
+        <div>
+          <span class="badge badge-published">Installable Web App • Direct HTTPS APKs</span>
+          <h1>Discover, Download &amp; Distribute Android APKs</h1>
+          <p>
+            Official MoonAsk Store web portal (<strong>moonaskstore.com</strong>).
+            Native one-tap APK install works in the <strong>MoonAsk Store Android app</strong> — download the Store APK below to install any published app onto your Android device.
+          </p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button id="hero-download-store-apk-btn" class="btn btn-emerald">Download MoonAsk Store APK</button>
+            <button id="hero-scan-qr-btn" class="btn btn-cyan">Scan APK QR Code</button>
+            <button id="hero-install-btn" class="btn btn-outline">Install Web Shortcut</button>
+            <button id="hero-upload-btn" class="btn btn-primary">Publish an App</button>
+            <button id="hero-auth-btn" class="btn btn-outline">Sign In (Email / Google / Phone)</button>
+          </div>
+          <div id="hero-store-apk-feedback"></div>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-value" id="stat-published">0</div>
+            <div class="stat-label">Published Apps</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="stat-downloads">0</div>
+            <div class="stat-label">Total Downloads</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="stat-pending">0</div>
+            <div class="stat-label">Pending Review</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" style="color:var(--emerald);" id="stat-sync-mode">LIVE</div>
+            <div class="stat-label">MoonAsk Catalog Sync</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <input id="search-input" class="search-input" type="search" placeholder="Search apps, packages, or developers..." />
+        <select id="sort-select" class="select sort-select" aria-label="Sort apps">
+          <option value="downloads">Sort: Most Downloaded</option>
+          <option value="newest">Sort: Newest Releases</option>
+          <option value="name">Sort: Name (A–Z)</option>
+        </select>
+        <button id="toolbar-scan-qr-btn" class="btn btn-cyan" type="button">Scan QR Code</button>
+      </div>
+
+      <div class="category-row" id="category-filters">
+        <button class="pill-btn active" data-cat="all">All Categories</button>
+        <button class="pill-btn" data-cat="tools">Tools &amp; Utilities</button>
+        <button class="pill-btn" data-cat="productivity">Productivity</button>
+        <button class="pill-btn" data-cat="games">Games &amp; Puzzles</button>
+        <button class="pill-btn" data-cat="entertainment">Entertainment</button>
+        <button class="pill-btn" data-cat="communication">Communication</button>
+        <button class="pill-btn" data-cat="education">Education</button>
+        <button class="pill-btn" data-cat="photography">Photography</button>
+      </div>
+
+      <!-- REELS SECTION (Short-form 9:16 app previews from Firestore) -->
+      <section id="discover-reels-section" class="reels-section" aria-label="App Preview Reels">
+        <div class="reels-header">
+          <div class="reels-title-wrap">
+            <h2>Reels</h2>
+            <span id="reels-live-badge" class="badge badge-published">Firestore Live</span>
+            <span class="reels-subtitle">Short-form vertical app previews</span>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button id="reels-refresh-btn" type="button" class="btn btn-outline" style="padding:6px 12px;font-size:0.8rem;">Refresh</button>
+            <button id="reels-watch-all-btn" type="button" class="btn btn-cyan" style="padding:7px 14px;font-size:0.82rem;">Watch all ›</button>
+          </div>
+        </div>
+        <div id="reels-status-banner" class="notice notice-err hidden" style="margin-top:0;margin-bottom:10px;"></div>
+        <div id="discover-reels-strip" class="reels-strip"></div>
+        <div id="discover-reels-empty" class="panel hidden" style="padding:16px;text-align:center;color:var(--muted);margin-bottom:0;">
+          No app preview reels published in Firestore yet.
+        </div>
+      </section>
+
+      <div id="store-connection-banner" class="panel" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
+        <span id="store-connection-text" style="color:var(--muted);font-size:0.9rem;">Connecting to MoonAsk Store...</span>
+        <button id="retry-store-connection-btn" type="button" class="btn btn-outline hidden" style="padding:6px 12px;">Retry</button>
+      </div>
+      <div id="apps-grid" class="apps-grid"></div>
+      <div id="empty-apps" class="panel hidden" style="text-align:center;color:var(--muted);">
+        No published apps match your search yet. Sign in to publish an APK or switch categories.
+      </div>
+    </section>
+
+    <!-- DEVELOPER CONSOLE VIEW -->
+    <section id="view-developer" class="hidden">
+      <div class="panel">
+        <h2 style="margin-top:0;">Developer APK Submission (Direct HTTPS URL or File Picker)</h2>
+        <p style="color:var(--muted);margin-top:-6px;">
+          Paste a verified direct HTTPS APK URL (<strong>Supabase Storage public URL</strong> or <strong>GitHub Release asset</strong>) or choose a local <code>.apk</code> file to extract SHA-256 &amp; file size. Every URL is verified via HTTP <code>HEAD</code>/<code>GET</code> before publishing.
+        </p>
+        <div id="dev-auth-warning" class="notice notice-err hidden">
+          Please sign in with Email/Password, Google, or Phone OTP before submitting apps.
+        </div>
+
+        <form id="dev-upload-form" style="margin-top:16px;">
+          <div class="form-grid">
+            <div>
+              <label>App Name</label>
+              <input class="input" id="dev-app-name" required placeholder="e.g. MoonAsk Notes" />
+            </div>
+            <div>
+              <label>Android Package Name</label>
+              <input class="input" id="dev-pkg-name" required placeholder="com.studio.appname" />
+            </div>
+            <div>
+              <label>Category</label>
+              <select class="select" id="dev-category">
+                <option value="tools">Tools &amp; Utilities</option>
+                <option value="productivity">Productivity</option>
+                <option value="games">Games &amp; Puzzles</option>
+                <option value="entertainment">Entertainment</option>
+                <option value="communication">Communication</option>
+                <option value="health">Health &amp; Fitness</option>
+                <option value="education">Education &amp; Books</option>
+                <option value="photography">Photography</option>
+              </select>
+            </div>
+            <div>
+              <label>Version Name</label>
+              <input class="input" id="dev-ver-name" required value="1.0.0" />
+            </div>
+            <div>
+              <label>Version Code</label>
+              <input class="input" id="dev-ver-code" type="number" min="1" required value="1" />
+            </div>
+            <div>
+              <label>Developer / Studio Name</label>
+              <input class="input" id="dev-studio-name" placeholder="Your Studio Name" />
+            </div>
+            <div>
+              <label>Privacy Policy URL</label>
+              <input class="input" id="dev-privacy-url" value="https://moonaskstore.com/privacy" />
+            </div>
+            <div>
+              <label>Support Contact Email</label>
+              <input class="input" id="dev-support-email" type="email" placeholder="support@studio.com" />
+            </div>
+          </div>
+
+          <div style="margin-top:14px;">
+            <label>Description &amp; What's New</label>
+            <textarea class="textarea" id="dev-description" rows="3" required placeholder="Describe what your Android application does..."></textarea>
+          </div>
+
+          <div style="margin-top:14px;">
+            <label>Direct HTTPS APK Download URL (Supabase Storage Public URL or GitHub Release)</label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <input class="input" id="dev-apk-url" style="flex:1;min-width:240px;" placeholder="https://.../releases/download/v1.0/app.apk" />
+              <button type="button" id="dev-verify-apk-url-btn" class="btn btn-cyan">Verify APK URL</button>
+            </div>
+            <div id="dev-apk-url-status" style="font-size:0.82rem;color:var(--muted);margin-top:6px;"></div>
+          </div>
+
+          <div class="form-grid" style="margin-top:14px;">
+            <div>
+              <label>Optional APK File (.apk — computes SHA-256 / uploads to Supabase if configured)</label>
+              <input class="input" id="dev-apk-file" type="file" accept=".apk,application/vnd.android.package-archive" />
+            </div>
+            <div>
+              <label>App Icon (PNG/JPG optional)</label>
+              <input class="input" id="dev-icon-file" type="file" accept="image/*" />
+            </div>
+          </div>
+
+          <div id="dev-upload-progress-wrap" class="hidden" style="margin-top:16px;">
+            <div style="display:flex;justify-content:space-between;font-size:0.84rem;margin-bottom:6px;">
+              <span id="dev-upload-status">Preparing verification...</span>
+              <span id="dev-upload-pct">0%</span>
+            </div>
+            <div class="progress-track">
+              <div id="dev-upload-fill" class="progress-fill"></div>
+            </div>
+            <div style="display:flex;gap:8px;margin-top:10px;">
+              <button type="button" id="dev-pause-btn" class="btn btn-outline">Pause Upload</button>
+              <button type="button" id="dev-cancel-btn" class="btn btn-rose">Cancel Upload</button>
+            </div>
+          </div>
+
+          <div id="dev-upload-feedback"></div>
+
+          <div style="margin-top:18px;display:flex;gap:10px;">
+            <button type="submit" id="dev-submit-btn" class="btn btn-primary">Verify URL &amp; Submit App</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="panel">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;">
+          <div>
+            <h3 style="margin:0;">Real Developer Analytics</h3>
+            <div style="font-size:0.82rem;color:var(--muted);">Live Firestore install funnel &amp; Realtime Database active devices (your apps only)</div>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="pill-btn active" data-dev-range="7">7D</button>
+            <button type="button" class="pill-btn" data-dev-range="30">30D</button>
+            <button type="button" class="pill-btn" data-dev-range="90">90D</button>
+          </div>
+        </div>
+        <div class="stats-grid" style="grid-template-columns:repeat(auto-fit, minmax(145px, 1fr));margin-bottom:16px;">
+          <div class="stat-card">
+            <div class="stat-value" id="dev-kpi-started">0</div>
+            <div class="stat-label">Install Taps</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" style="color:var(--emerald);" id="dev-kpi-completed">0</div>
+            <div class="stat-label">Completed Installs</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" style="color:var(--cyan);" id="dev-kpi-unique">0</div>
+            <div class="stat-label">Unique Installs</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="dev-kpi-active-devices">0</div>
+            <div class="stat-label">Active Devices Online</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="dev-kpi-earnings">$0.00</div>
+            <div class="stat-label">Earnings (Free store)</div>
+          </div>
+        </div>
+        <div id="dev-installs-chart" style="color:var(--muted);font-size:0.86rem;">No completed installs recorded in this range yet.</div>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin-top:0;">Publish App Preview Reel (9:16 Short-Form Video → Firestore)</h3>
+        <p style="color:var(--muted);margin-top:-6px;font-size:0.86rem;">
+          Publish a short vertical (9:16) preview video URL to Firestore <code>reels</code> so it appears live in the Discover Reels section on Android &amp; Web.
+        </p>
+        <form id="dev-reel-form" style="margin-top:12px;">
+          <div class="form-grid">
+            <div>
+              <label>Reel Title</label>
+              <input class="input" id="dev-reel-title" required placeholder="e.g. Dark Mode Walkthrough in 20s" />
+            </div>
+            <div>
+              <label>Creator / Studio Name</label>
+              <input class="input" id="dev-reel-creator" placeholder="e.g. MoonAsk Studio" />
+            </div>
+            <div>
+              <label>9:16 Video HTTPS URL (MP4 / WebM)</label>
+              <input class="input" id="dev-reel-video-url" type="url" required placeholder="https://.../preview-9x16.mp4" />
+            </div>
+            <div>
+              <label>Thumbnail / Poster URL (optional)</label>
+              <input class="input" id="dev-reel-thumb-url" type="url" placeholder="https://.../poster.jpg" />
+            </div>
+            <div>
+              <label>Linked Store App</label>
+              <select class="select" id="dev-reel-app-select">
+                <option value="">Select published app (optional)</option>
+              </select>
+            </div>
+            <div>
+              <label>Duration (seconds)</label>
+              <input class="input" id="dev-reel-duration" type="number" min="3" max="120" value="30" />
+            </div>
+          </div>
+          <div style="margin-top:12px;">
+            <label>Reel Caption / Description</label>
+            <textarea class="textarea" id="dev-reel-desc" rows="2" placeholder="Highlight what viewers see in this preview..."></textarea>
+          </div>
+          <div id="dev-reel-feedback"></div>
+          <div style="margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+            <button type="submit" id="dev-reel-submit-btn" class="btn btn-cyan">Publish Reel to Discover</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin-top:0;">My Submitted Applications</h3>
+        <div id="dev-my-apps" class="apps-grid"></div>
+      </div>
+    </section>
+
+    <!-- SUPER ADMIN VIEW -->
+    <section id="view-admin" class="hidden">
+      <div id="admin-access-denied-card" class="panel hidden" style="max-width:560px;margin:20px auto;border-color:rgba(244,63,94,0.45);">
+        <span class="badge badge-rejected">HTTP 403 • Access Denied</span>
+        <h2 style="margin:10px 0 6px;">Administrator Privileges Required</h2>
+        <p id="admin-access-denied-reason" style="color:var(--muted);font-size:0.9rem;line-height:1.5;">
+          Your current account does not hold verified Super Admin privileges (<code>SUPER_ADMIN</code>) and an active <code>admins/{uid}</code> record. Normal users and developers cannot access <code>/admin</code>.
+        </p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;">
+          <button id="admin-denied-home-btn" class="btn btn-primary">Return to Store</button>
+          <button id="admin-denied-switch-btn" class="btn btn-outline">Sign in with Authorized Account</button>
+        </div>
+      </div>
+
+      <div id="admin-guard-panel" class="panel" style="max-width:520px;margin:20px auto;">
+        <h2 style="margin-top:0;">Super Admin Authorization Required</h2>
+        <p style="color:var(--muted);font-size:0.9rem;">
+          Sign in with an authorized administrator account. Server-issued session tokens and <code>admins/{uid}</code> permissions are verified on the backend.
+        </p>
+        <div style="display:flex;flex-direction:column;gap:10px;margin-top:14px;">
+          <input id="admin-email-input" class="input" type="email" placeholder="Authorized Admin Email" />
+          <input id="admin-password-input" class="input" type="password" placeholder="Admin Password" />
+          <button id="admin-email-login-btn" class="btn btn-amber">Verify Admin Login</button>
+          <button id="admin-reverify-btn" class="btn btn-outline">Re-verify Admin Session</button>
+        </div>
+        <div id="admin-guard-feedback"></div>
+      </div>
+
+      <div id="admin-dashboard-panel" class="hidden">
+        <div class="panel" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;">
+          <div>
+            <span class="badge badge-published">Verified Super Admin Active</span>
+            <h2 style="margin:8px 0 4px;" id="admin-identity-label">Verified Super Admin</h2>
+            <div style="font-size:0.84rem;color:var(--muted);">Protected by Server-Side MoonAsk RBAC Session &amp; Store Vault</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button id="admin-health-btn" class="btn btn-outline">Run Store Diagnostics</button>
+          </div>
+        </div>
+        <div id="admin-health-feedback"></div>
+
+        <!-- 7 KPI Dashboard Metrics -->
+        <div class="stats-grid" style="grid-template-columns:repeat(auto-fit, minmax(150px, 1fr));margin-bottom:20px;">
+          <div class="stat-card">
+            <div class="stat-value" id="admin-kpi-total-users">0</div>
+            <div class="stat-label">Total Registered Users</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" style="color:var(--cyan);" id="admin-kpi-total-developers">0</div>
+            <div class="stat-label">Total Developers</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="admin-kpi-total-apks">0</div>
+            <div class="stat-label">Total Uploaded APKs</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" style="color:var(--amber);" id="admin-kpi-pending">0</div>
+            <div class="stat-label">Pending APK Approvals</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" style="color:var(--emerald);" id="admin-kpi-published">0</div>
+            <div class="stat-label">Published Applications</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" style="color:var(--rose);" id="admin-kpi-rejected">0</div>
+            <div class="stat-label">Rejected Applications</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" style="color:var(--emerald);" id="admin-kpi-downloads">0</div>
+            <div class="stat-label">Total Downloads</div>
+          </div>
+        </div>
+
+        <div class="category-row" id="admin-tabs-bar" style="margin-bottom:16px;">
+          <button type="button" class="pill-btn active" data-admin-tab="pending">Pending Queue</button>
+          <button type="button" class="pill-btn" data-admin-tab="apps">All Apps</button>
+          <button type="button" class="pill-btn" data-admin-tab="users">Users</button>
+          <button type="button" class="pill-btn" data-admin-tab="developers">Developers</button>
+          <button type="button" class="pill-btn" data-admin-tab="special">Special &amp; Self-Update</button>
+          <button type="button" class="pill-btn" data-admin-tab="reports">Reports &amp; Reviews</button>
+          <button type="button" class="pill-btn" data-admin-tab="ai-agent">AI Agent</button>
+          <button type="button" class="pill-btn" data-admin-tab="rbac">Admins &amp; Audit Log</button>
+        </div>
+
+        <div id="admin-tab-pending" class="admin-tab-section">
+          <div class="panel">
+            <h3 style="margin-top:0;">Pending APK Review Queue</h3>
+            <div id="admin-pending-list" class="apps-grid"></div>
+          </div>
+        </div>
+
+        <div id="admin-tab-apps" class="admin-tab-section hidden">
+          <div class="panel">
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;">
+              <h3 style="margin:0;">All Applications Moderation</h3>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <input id="admin-apps-search" class="input" style="width:220px;" placeholder="Search apps or package..." />
+                <select id="admin-apps-filter" class="select" style="width:165px;">
+                  <option value="ALL">All Statuses</option>
+                  <option value="PUBLISHED">Published</option>
+                  <option value="PENDING_REVIEW">Pending Review</option>
+                  <option value="APPROVED">Approved Staging</option>
+                  <option value="SUSPENDED">Suspended</option>
+                  <option value="REJECTED">Rejected</option>
+                </select>
+              </div>
+            </div>
+            <div id="admin-apps-list" class="apps-grid"></div>
+          </div>
+        </div>
+
+        <div id="admin-tab-users" class="admin-tab-section hidden">
+          <div class="panel">
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;">
+              <h3 style="margin:0;">User Management</h3>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <input id="admin-users-search" class="input" style="width:220px;" placeholder="Search users by email or UID..." />
+                <select id="admin-users-filter" class="select" style="width:155px;">
+                  <option value="ALL">All Roles</option>
+                  <option value="DEVELOPER">Developers</option>
+                  <option value="USER">Users</option>
+                  <option value="BLOCKED">Blocked</option>
+                </select>
+              </div>
+            </div>
+            <div id="admin-users-list" class="apps-grid"></div>
+          </div>
+        </div>
+
+        <div id="admin-tab-developers" class="admin-tab-section hidden">
+          <div class="panel">
+            <h3 style="margin-top:0;">Developer Management &amp; Unlimited Quota</h3>
+            <div id="admin-developers-list" class="apps-grid"></div>
+          </div>
+        </div>
+
+        <div id="admin-tab-special" class="admin-tab-section hidden">
+          <div class="panel">
+            <h3 style="margin-top:0;">Admin Special Apps &amp; Passcode Configuration</h3>
+            <p style="color:var(--muted);font-size:0.86rem;">
+              Global Special Passcode: <strong id="admin-special-passcode-display" style="color:var(--amber);">7996</strong>
+            </p>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">
+              <input id="admin-special-passcode-input" class="input" style="max-width:260px;" placeholder="New Passcode (min 4 chars)" />
+              <button type="button" id="admin-special-passcode-btn" class="btn btn-amber">Update Special Passcode</button>
+            </div>
+            <div id="admin-special-feedback"></div>
+          </div>
+          <div class="panel">
+            <h3 style="margin-top:0;">MoonAsk Store Self-Update Configuration (<code>storeUpdates/latest</code>)</h3>
+            <div id="admin-selfupdate-status" style="color:var(--muted);font-size:0.86rem;margin-bottom:12px;">Loading storeUpdates/latest...</div>
+            <div class="form-grid">
+              <div>
+                <label>Latest Version Name</label>
+                <input id="admin-selfupdate-vname" class="input" placeholder="e.g. 2.1.0" />
+              </div>
+              <div>
+                <label>Latest Version Code (integer)</label>
+                <input id="admin-selfupdate-vcode" class="input" type="number" min="1" placeholder="e.g. 11" />
+              </div>
+              <div>
+                <label>Direct HTTPS APK Download URL</label>
+                <input id="admin-selfupdate-url" class="input" placeholder="https://... (Supabase public URL or GitHub Release)" />
+              </div>
+              <div>
+                <label>APK SHA-256 Checksum</label>
+                <input id="admin-selfupdate-sha" class="input" placeholder="64-hex SHA-256 (optional)" />
+              </div>
+              <div>
+                <label>Size (bytes, auto-detected on verify)</label>
+                <input id="admin-selfupdate-size" class="input" type="number" min="0" placeholder="Auto-filled on verify" />
+              </div>
+            </div>
+            <div style="margin-top:10px;">
+              <label>Release Notes</label>
+              <textarea id="admin-selfupdate-notes" class="textarea" rows="2" placeholder="Describe store release improvements..."></textarea>
+            </div>
+            <div style="display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap;">
+              <label style="display:flex;align-items:center;gap:6px;font-size:0.86rem;cursor:pointer;">
+                <input id="admin-selfupdate-mandatory" type="checkbox" /> Mandatory Update
+              </label>
+              <button type="button" id="admin-selfupdate-verify-btn" class="btn btn-cyan">Verify APK URL (HEAD/GET)</button>
+              <button type="button" id="admin-selfupdate-publish-btn" class="btn btn-emerald">Publish Store Update</button>
+            </div>
+            <div id="admin-selfupdate-feedback"></div>
+          </div>
+        </div>
+
+        <div id="admin-tab-reports" class="admin-tab-section hidden">
+          <div class="panel">
+            <h3 style="margin-top:0;">Abuse Reports Queue</h3>
+            <div id="admin-reports-list" class="apps-grid"></div>
+          </div>
+          <div class="panel">
+            <h3 style="margin-top:0;">User Reviews Moderation</h3>
+            <div id="admin-reviews-list" class="apps-grid"></div>
+          </div>
+        </div>
+
+        <div id="admin-tab-ai-agent" class="admin-tab-section hidden">
+          <div class="panel">
+            <h3 style="margin-top:0;">AI Fix Agent Setup (Super Admin Only — Stored in <code>admin_secrets/ai</code>)</h3>
+            <p id="admin-ai-usage-stats" style="color:var(--muted);font-size:0.84rem;">Today: 0/100 reqs • 0 tokens</p>
+            <div class="form-grid">
+              <div>
+                <label>AI Provider</label>
+                <input id="admin-ai-provider" class="input" value="Gemini" />
+              </div>
+              <div>
+                <label>Model</label>
+                <input id="admin-ai-model" class="input" value="gemini-2.5-flash" />
+              </div>
+              <div>
+                <label>Gemini API Key (stored ONLY server-side via Cloud Function)</label>
+                <input id="admin-ai-key" class="input" type="password" placeholder="Paste Gemini API key (cleared after save)..." />
+              </div>
+            </div>
+            <div style="display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap;">
+              <button type="button" id="admin-ai-save-btn" class="btn btn-cyan">Save Key &amp; Model</button>
+              <button type="button" id="admin-ai-test-btn" class="btn btn-emerald">Test Key</button>
+              <label style="display:flex;align-items:center;gap:6px;font-size:0.86rem;cursor:pointer;">
+                <input id="admin-ai-automode" type="checkbox" /> Auto Mode (Low-Risk Fixes)
+              </label>
+            </div>
+            <div id="admin-ai-key-feedback" style="margin-top:8px;font-size:0.86rem;"></div>
+          </div>
+
+          <div class="panel">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+              <h3 style="margin:0;">Error Watcher &amp; Fix Plans</h3>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" id="admin-ai-simulate-404-btn" class="btn btn-amber">Simulate 404 Error</button>
+                <button type="button" id="admin-ai-analyze-btn" class="btn btn-cyan">Analyze with AI</button>
+              </div>
+            </div>
+            <div id="admin-ai-error-groups" style="margin-bottom:10px;font-size:0.85rem;color:var(--muted);"></div>
+            <div id="admin-ai-plans-list" class="apps-grid"></div>
+          </div>
+
+          <div class="panel">
+            <h3 style="margin-top:0;">AI Agent Prompt Box</h3>
+            <textarea id="admin-ai-prompt-input" class="textarea" rows="2" placeholder="Request remote config updates or app features..."></textarea>
+            <div style="margin-top:10px;display:flex;gap:10px;">
+              <button type="button" id="admin-ai-prompt-send" class="btn btn-cyan">Send Prompt</button>
+            </div>
+            <div id="admin-ai-prompt-result" style="margin-top:10px;"></div>
+            <h4 style="margin-top:16px;">Pending Code Fixes</h4>
+            <div id="admin-ai-pending-fixes" class="apps-grid"></div>
+          </div>
+
+          <div class="panel">
+            <h3 style="margin-top:0;">Agent Audit Log (with Undo)</h3>
+            <div id="admin-ai-audit-list" class="apps-grid"></div>
+          </div>
+        </div>
+
+        <div id="admin-tab-rbac" class="admin-tab-section hidden">
+          <div class="panel">
+            <h3 style="margin-top:0;">Strict RBAC &amp; Authorized Admins Directory</h3>
+            <p style="color:var(--muted);font-size:0.84rem;">
+              <code>/admin</code> and all sub-routes are enforced server-side exclusively for verified Super Admin emails <strong>uddinsknijam102@gmail.com</strong> and <strong>nmd770824@gmail.com</strong> with signed <code>SUPER_ADMIN</code> session verification.
+            </p>
+            <div id="admin-admins-list" class="apps-grid"></div>
+          </div>
+          <div class="panel">
+            <h3 style="margin-top:0;">Admin Moderation Audit Log</h3>
+            <div id="admin-audit-list" class="apps-grid"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- AUTH MODAL (Email/Password + Google + Phone OTP) -->
+  <div id="auth-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <h3 style="margin:0;">MoonAsk Store Account</h3>
+        <button id="close-auth-btn" class="btn btn-outline" style="padding:6px 10px;">Close</button>
+      </div>
+
+      <div class="nav-pills" style="margin-bottom:16px;">
+        <button class="pill-btn active" data-auth-tab="email">Email / Password</button>
+        <button class="pill-btn" data-auth-tab="google">Google Sign-In</button>
+        <button class="pill-btn" data-auth-tab="phone">Phone OTP</button>
+      </div>
+
+      <!-- Tab: Email / Password -->
+      <div id="auth-tab-email">
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <input id="auth-email" class="input" type="email" placeholder="Email Address" />
+          <input id="auth-password" class="input" type="password" placeholder="Password" />
+          <input id="auth-display-name" class="input" type="text" placeholder="Display Name (for Sign Up)" />
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button id="email-signin-btn" class="btn btn-primary" style="flex:1;">Sign In</button>
+            <button id="email-signup-btn" class="btn btn-outline" style="flex:1;">Create Account</button>
+          </div>
+          <button id="email-reset-btn" class="btn btn-outline">Request Password Reset</button>
+        </div>
+      </div>
+
+      <!-- Tab: Google Sign-In -->
+      <div id="auth-tab-google" class="hidden">
+        <p style="color:var(--muted);font-size:0.9rem;">
+          Sign in quickly with your Google account via Firebase Authentication (supports browser popup, Android WebView redirect, and native APK sign-in).
+        </p>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <button id="google-popup-btn" class="btn btn-primary" style="width:100%;">Continue with Google</button>
+          <div id="google-legacy-fallback" class="hidden" style="display:flex;flex-direction:column;gap:8px;margin-top:6px;">
+            <input id="google-email-input" class="input" type="email" placeholder="yourname@gmail.com" />
+            <input id="google-name-input" class="input" type="text" placeholder="Display Name (optional)" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab: Phone OTP -->
+      <div id="auth-tab-phone" class="hidden">
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <input id="phone-number-input" class="input" type="tel" placeholder="+91 9876543210 (E.164 format)" />
+          <button id="send-otp-btn" class="btn btn-primary">Send SMS OTP</button>
+          <input id="otp-code-input" class="input" type="text" placeholder="Enter 6-digit OTP code" />
+          <button id="verify-otp-btn" class="btn btn-emerald">Verify OTP &amp; Sign In</button>
+        </div>
+      </div>
+
+      <div id="auth-feedback"></div>
+    </div>
+  </div>
+
+  <!-- APP DETAIL MODAL -->
+  <div id="app-detail-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal" id="app-detail-body"></div>
+  </div>
+
+  <!-- PWA INSTALL / HOME SCREEN SHORTCUT MODAL -->
+  <div id="pwa-install-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pwa-modal-title">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <div class="app-header">
+          <img class="brand-badge-img" src="/icons/icon-192.png" alt="MoonAsk Store" />
+          <div>
+            <h3 id="pwa-modal-title" style="margin:0;">Install MoonAsk Store on Home Screen</h3>
+            <div class="app-meta">Chrome Web App (PWA) • Standalone Shortcut</div>
+          </div>
+        </div>
+        <button id="close-pwa-modal-btn" class="btn btn-outline" style="padding:6px 10px;">Close</button>
+      </div>
+
+      <div id="pwa-status-pills" class="pwa-status-pills">
+        <span class="badge badge-published" id="pwa-sw-badge">Checking Service Worker...</span>
+        <span class="badge badge-pending" id="pwa-prompt-badge">Chrome 3-Dot Ready</span>
+      </div>
+
+      <div class="panel" style="padding:14px;margin-bottom:14px;">
+        <strong style="display:block;margin-bottom:4px;">How to Install via Chrome 3-Dot Menu (⋮)</strong>
+        <ol class="pwa-steps-list">
+          <li>Open MoonAsk Store in <strong>Google Chrome</strong> (<code id="pwa-origin-label">https://moonaskstore.com</code>).</li>
+          <li>Tap Chrome's <strong>3-dot menu (⋮)</strong> at the top-right corner of the browser.</li>
+          <li>Tap <strong>"Install app"</strong> (or <strong>"Add to Home screen" → "Install"</strong>) to create the MoonAsk Store Home screen shortcut.</li>
+        </ol>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+          <button type="button" id="pwa-trigger-install-btn" class="btn btn-emerald" style="flex:1;">Install App / Add Shortcut</button>
+          <button type="button" id="pwa-copy-url-btn" class="btn btn-outline">Copy Browser URL</button>
+        </div>
+        <div id="pwa-install-feedback"></div>
+      </div>
+
+      <div class="qr-download-card" style="margin-bottom:0;">
+        <div class="qr-canvas-frame">
+          <canvas id="pwa-store-qr-canvas" width="168" height="168" aria-label="QR code to open MoonAsk Store in Chrome"></canvas>
+        </div>
+        <div style="flex:1;min-width:190px;">
+          <h4 style="margin:0 0 6px;">Open on Phone Chrome</h4>
+          <p style="margin:0;font-size:0.82rem;color:var(--muted);line-height:1.45;">
+            Scan this QR code with your Android camera to open MoonAsk Store in Chrome, then tap <strong>⋮ → Install app</strong>.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- QR CODE CAMERA SCANNER MODAL -->
+  <div id="qr-scanner-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="qr-scanner-title">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;">
+        <div>
+          <span class="badge badge-published">Fast APK Install</span>
+          <h3 id="qr-scanner-title" style="margin:6px 0 0;">Scan APK QR Code</h3>
+        </div>
+        <button type="button" id="close-qr-scanner-btn" class="btn btn-outline" style="padding:8px 12px;">Close</button>
+      </div>
+
+      <div class="qr-viewfinder-wrap">
+        <video id="qr-scanner-video" class="qr-video" playsinline autoplay muted></video>
+        <canvas id="qr-scanner-canvas" class="hidden"></canvas>
+        <div class="qr-reticle" aria-hidden="true">
+          <span class="qr-reticle-beam"></span>
+        </div>
+        <div id="qr-scanner-status" class="qr-status-pill">Starting camera...</div>
+      </div>
+
+      <div class="qr-controls-row">
+        <button type="button" id="qr-switch-camera-btn" class="btn btn-outline">Switch Camera</button>
+        <button type="button" id="qr-torch-btn" class="btn btn-outline hidden">Flashlight Off</button>
+        <button type="button" id="qr-retry-camera-btn" class="btn btn-primary hidden">Retry Camera</button>
+        <label for="qr-file-input" class="btn btn-outline" style="margin:0;">Scan QR Image</label>
+        <input id="qr-file-input" type="file" accept="image/*" class="hidden" />
+      </div>
+
+      <div id="qr-scanner-feedback"></div>
+      <div id="qr-scan-result-card" class="hidden"></div>
+
+      <form id="qr-manual-form" style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;">
+        <input id="qr-manual-input" class="input" style="flex:1;min-width:200px;" type="text" placeholder="Or paste MoonAsk app link / APK URL..." />
+        <button type="submit" id="qr-manual-submit-btn" class="btn btn-primary">Open Link</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- REEL VERTICAL PLAYER MODAL -->
+  <div id="reel-viewer-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="reel-modal-title">
+    <div class="modal reel-modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;">
+        <div style="min-width:0;">
+          <div id="reel-modal-creator" style="font-size:0.82rem;color:var(--cyan);font-weight:700;">@creator</div>
+          <h3 id="reel-modal-title" style="margin:2px 0 0;font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">App Preview Reel</h3>
+        </div>
+        <button id="close-reel-modal-btn" type="button" class="btn btn-outline" style="padding:6px 10px;">Close</button>
+      </div>
+
+      <div class="reel-modal-stage">
+        <video id="reel-modal-video" class="reel-modal-video" playsinline autoplay loop controls></video>
+      </div>
+
+      <p id="reel-modal-desc" style="margin:10px 0;font-size:0.84rem;color:var(--muted);line-height:1.45;"></p>
+
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;">
+        <div style="display:flex;gap:8px;">
+          <button id="reel-modal-prev-btn" type="button" class="btn btn-outline" style="padding:7px 12px;">‹ Prev</button>
+          <button id="reel-modal-next-btn" type="button" class="btn btn-outline" style="padding:7px 12px;">Next ›</button>
+          <button id="reel-modal-like-btn" type="button" class="btn btn-outline" style="padding:7px 12px;">♡ <span id="reel-modal-likes">0</span></button>
+        </div>
+        <button id="reel-modal-open-app-btn" type="button" class="btn btn-emerald" style="padding:8px 14px;">Open App</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="site-footer-inner">
+      <div><strong>MoonAsk Store</strong> • Verified Android APK Distribution Platform</div>
+      <div class="site-footer-links">
+        <button type="button" data-footer-view="discover">Discover</button>
+        <button type="button" data-footer-view="developer">Developer Console</button>
+        <button type="button" id="footer-install-btn">Install Web App</button>
+        <a href="/privacy.html">Privacy &amp; Terms</a>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

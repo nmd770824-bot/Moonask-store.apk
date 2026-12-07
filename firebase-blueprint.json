@@ -1,0 +1,97 @@
+{
+  "projectId": "gen-lang-client-0685686989",
+  "projectNumber": "507915417955",
+  "androidPackageName": "com.moonask.store",
+  "androidAppId": "1:507915417955:android:d06b8eb99854c4acd6fb56",
+  "firestoreDatabaseId": "ai-studio-android-moonasks-83abb4d1-ee6e-4456-bd96-42fd46138bb4",
+  "storageBucket": "gen-lang-client-0685686989.firebasestorage.app",
+  "databaseUrl": "",
+  "googleOAuthWebClientId": "507915417955-e6cir532eovgok10f1mkl0ock4e2baku.apps.googleusercontent.com",
+  "entities": {
+    "users": {
+      "path": "users/{userId}",
+      "description": "Registered MoonAsk Store user profiles and session metadata.",
+      "fields": ["uid", "name", "email", "photoURL", "mobileNumber", "role", "authProvider", "isEmailVerified", "isPhoneVerified", "accountStatus", "createdAt", "lastLogin"]
+    },
+    "admins": {
+      "path": "admins/{uid}",
+      "description": "Server-verified administrator access directory.",
+      "fields": ["uid", "email", "role", "active", "revoked", "permissions", "grantedBy", "updatedAt"]
+    },
+    "developers": {
+      "path": "developers/{developerId}",
+      "description": "Developer profiles linked to MoonAsk Store publishers.",
+      "fields": ["developerId", "uid", "name", "email", "developerStatus", "bio", "website", "updatedAt"]
+    },
+    "apps": {
+      "path": "apps/{appId}",
+      "description": "Store applications catalog submitted by developers and moderated by admins.",
+      "fields": ["id", "appName", "packageName", "developerId", "developerName", "description", "category", "iconURL", "screenshots", "versionName", "versionCode", "minSdk", "apkStoragePath", "apkUrl", "apkDownloadURL", "fileSize", "fileSizeBytes", "sha256", "sha256Checksum", "status", "publicationStatus", "isVisible", "downloadsCount", "rating", "reviewCount", "createdAt", "updatedAt"]
+    },
+    "appReleasesSubcollection": {
+      "path": "apps/{appId}/releases/{releaseId}",
+      "description": "Per-app release history with verified APK storage metadata and SHA-256.",
+      "fields": ["releaseId", "packageName", "versionName", "versionCode", "minSdk", "apkStoragePath", "apkUrl", "apkDownloadURL", "fileSize", "fileSizeBytes", "sha256", "minAndroidVersion", "architecture", "releaseNotes", "status", "createdAt"]
+    },
+    "appReleasesRoot": {
+      "path": "app_releases/{releaseId}",
+      "description": "Flattened global release audit records across all apps.",
+      "fields": ["id", "appId", "packageName", "versionName", "versionCode", "apkStoragePath", "apkDownloadURL", "fileSizeBytes", "apkSha256", "status", "createdAt"]
+    },
+    "installations": {
+      "path": "installations/{installationId}",
+      "description": "Per-user/device installation records synced for update detection.",
+      "fields": ["installationId", "userId", "appId", "packageName", "deviceName", "appVersion", "installedVersionCode", "lastSeen"]
+    },
+    "downloads": {
+      "path": "downloads/{downloadId}",
+      "description": "Download event logs for analytics.",
+      "fields": ["downloadId", "userId", "appId", "packageName", "versionCode", "createdAt"]
+    },
+    "reviews": {
+      "path": "reviews/{reviewId}",
+      "description": "User ratings and reviews for published apps.",
+      "fields": ["reviewId", "userId", "reviewerName", "appId", "rating", "comment", "createdAt"]
+    },
+    "reports": {
+      "path": "reports/{reportId}",
+      "description": "User-submitted safety/content reports reviewed by admins.",
+      "fields": ["reportId", "appId", "userId", "reason", "status", "createdAt"]
+    },
+    "adminActions": {
+      "path": "admin_actions/{actionId}",
+      "description": "Immutable admin moderation audit log.",
+      "fields": ["id", "appId", "adminEmail", "action", "previousStatus", "newStatus", "notes", "createdAt"]
+    },
+    "storeConfig": {
+      "path": "store_config/android_production",
+      "description": "MoonAsk Store live self-update configuration.",
+      "fields": ["latestVersionName", "latestVersionCode", "apkDownloadUrl", "apkStoragePath", "apkSha256", "signingCertificateSha256", "status", "isMandatory", "updatedAt"]
+    },
+    "storeReleases": {
+      "path": "store_releases/{releaseId}",
+      "description": "MoonAsk Store self-update release archive.",
+      "fields": ["releaseId", "packageName", "versionName", "versionCode", "apkStoragePath", "apkDownloadUrl", "apkSha256", "signingCertificateSha256", "status", "createdBy", "createdAt"]
+    },
+    "reels": {
+      "path": "reels/{reelId}",
+      "description": "Short-form vertical video previews for MoonAsk Store applications shown in Discover and Reels.",
+      "fields": ["id", "creatorUid", "creatorName", "creatorAvatar", "title", "description", "videoUrl", "thumbnailUrl", "linkedAppId", "linkedAppName", "likesCount", "likedByUids", "channelId", "channelName", "viewsCount", "durationSec", "aspectRatio", "status", "isFeatured", "uploadedAt", "updatedAt"]
+    }
+  },
+  "realtimeDatabase": {
+    "apps": "/apps/{appId} — live publication status and real-time download counter",
+    "adminSyncConnected": "/admin_sync/connected_admins/{uid} — live presence of connected Super Admins",
+    "adminSyncEvents": "/admin_sync/events/{eventId} — live cross-dashboard sync events",
+    "storeSelfUpdate": "/store_self_update — live MoonAsk Store self-update broadcast"
+  },
+  "storagePaths": [
+    "apps/{appId}/releases/{versionCode}/app.apk",
+    "apks/{appId}/{versionCode}/{fileName}",
+    "apk-published/{appId}/{releaseId}/app.apk",
+    "icons/{appId}/{fileName}",
+    "screenshots/{appId}/{fileName}",
+    "profiles/{uid}/{fileName}",
+    "store-self-updates/{versionCode}/MoonAsk_Store.apk"
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "id": "/",
+  "name": "MoonAsk Store",
+  "short_name": "MoonAsk Store",
+  "description": "Official MoonAsk Store — Discover, upload, verify, and install Android APKs directly from your browser.",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait-primary",
+  "background_color": "#070b14",
+  "theme_color": "#0f172a",
+  "categories": ["utilities", "productivity"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Discover Apps",
+      "short_name": "Discover",
+      "description": "Browse published MoonAsk Store Android APKs",
+      "url": "/?view=discover&source=shortcut",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Developer Console",
+      "short_name": "Developer",
+      "description": "Upload APK builds and manage releases",
+      "url": "/?view=developer&source=shortcut",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Super Admin",
+      "short_name": "Admin",
+      "description": "Review and approve MoonAsk Store releases",
+      "url": "/?view=admin&source=shortcut",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}

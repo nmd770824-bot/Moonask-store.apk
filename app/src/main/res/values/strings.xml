@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">MoonAsk Store</string>
+    <string name="my_apps_title">My Apps</string>
+    <string name="my_apps_offline_banner">Offline Mode • Loaded from local Room cache</string>
+    <string name="my_apps_online_synced">Online • Cloud &amp; Room cache synced</string>
+    <string name="my_apps_sync_now">Sync Now</string>
+    <string name="my_apps_tab_installed">Installed</string>
+    <string name="my_apps_tab_updates">Updates</string>
+    <string name="my_apps_tab_downloads">Downloads</string>
+    <string name="my_apps_signature_verified">Signature Verified</string>
+    <string name="my_apps_signature_rejected">Signature Rejected</string>
+    <string name="discover_reels_title">Reels</string>
+    <string name="discover_reels_subtitle">Short app previews from creators</string>
+    <string name="discover_reels_watch_all">Watch all</string>
+    <string name="discover_reels_empty">No app preview reels published yet.</string>
+    <string name="discover_reels_sync_retry">Retry</string>
+</resources>

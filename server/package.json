@@ -1,0 +1,18 @@
+{
+  "name": "moonask-store-admin-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Server-side authentication, RBAC session management, catalog, and Super Admin API for MoonAsk Store.",
+  "scripts": {
+    "start": "node server.js",
+    "provision-admins": "node provisionAdmins.js",
+    "test": "node --test test/adminAuth.test.mjs test/qrScanner.test.mjs"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "firebase-admin": "^13.2.0"
+  }
+}

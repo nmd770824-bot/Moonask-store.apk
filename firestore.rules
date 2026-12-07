@@ -1,0 +1,455 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerifiedOrSuperAdminProvider() {
+      return isSignedIn() && (
+        request.auth.token.email_verified == true ||
+        request.auth.token.firebase.sign_in_provider == 'password' ||
+        request.auth.token.firebase.sign_in_provider == 'google.com'
+      );
+    }
+
+    function isPrimarySuperAdminEmail() {
+      return isSignedIn() &&
+        request.auth.token.email != null &&
+        request.auth.token.email.lower() == 'uddinsknijam102@gmail.com' &&
+        isEmailVerifiedOrSuperAdminProvider();
+    }
+
+    function isAuthorizedSuperAdminEmail() {
+      return isSignedIn() &&
+        request.auth.token.email != null &&
+        (
+          request.auth.token.email.lower() == 'uddinsknijam102@gmail.com' ||
+          request.auth.token.email.lower() == 'nmd770824@gmail.com'
+        ) &&
+        isEmailVerifiedOrSuperAdminProvider();
+    }
+
+    function hasSuperAdminClaim() {
+      return isSignedIn() && (
+        request.auth.token['super-admin'] == true ||
+        request.auth.token.superAdmin == true ||
+        request.auth.token.role in ['super-admin', 'SUPER_ADMIN', 'Super Admin']
+      );
+    }
+
+    function isActiveAdminDoc() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true &&
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.revoked != true;
+    }
+
+    function isSuperAdmin() {
+      return hasSuperAdminClaim() && isEmailVerifiedOrSuperAdminProvider();
+    }
+
+    function isAdmin() {
+      return isSuperAdmin();
+    }
+
+    function isDeveloper() {
+      return isSuperAdmin() || (isSignedIn() && request.auth.token.developer == true);
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAppDeveloper(appId) {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/apps/$(appId)) &&
+        (
+          get(/databases/$(database)/documents/apps/$(appId)).data.developerId == request.auth.uid ||
+          get(/databases/$(database)/documents/apps/$(appId)).data.developerUid == request.auth.uid
+        );
+    }
+
+    function isExplicitlyProvisionedPrimaryAdmin() {
+      return isPrimarySuperAdminEmail() &&
+        hasSuperAdminClaim() &&
+        isActiveAdminDoc();
+    }
+
+    // Dedicated /admin path: strictly protected by 'super-admin' custom claim for primary Super Admin 'uddinsknijam102@gmail.com'
+    match /admin/{document=**} {
+      allow read, write: if isSignedIn() &&
+        request.auth.token['super-admin'] == true &&
+        isPrimarySuperAdminEmail() &&
+        (!exists(/databases/$(database)/documents/admins/$(request.auth.uid)) || isActiveAdminDoc());
+    }
+
+    // Users collection: owners manage their profile on first login & updates; cannot modify their own role or revocation fields
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isAdmin() || (
+        isOwner(userId) &&
+        (request.resource.data.role == 'USER' || isAuthorizedSuperAdminEmail()) &&
+        request.resource.data.isBlocked != true &&
+        !('forceLogoutAt' in request.resource.data)
+      );
+      allow update: if isAdmin() || (
+        isOwner(userId) &&
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+          'role',
+          'isBlocked',
+          'forceLogoutAt',
+          'sessionRevokedAt',
+          'forcedLogoutBy',
+          'deletedByAdmin',
+          'hasFreeUpload',
+          'reputationPoints',
+          'isTrustedReviewer'
+        ]) &&
+        (!('role' in resource.data) || request.resource.data.role == resource.data.role)
+      ) || (
+        isSignedIn() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reputationPoints', 'isTrustedReviewer', 'updatedAt']) &&
+        request.resource.data.role == resource.data.role
+      );
+      allow delete: if isAdmin() || isOwner(userId);
+    }
+
+    // Admins directory: readable by self or Super Admins; writable only by Super Admin custom claims
+    match /admins/{uid} {
+      allow read: if isOwner(uid) || isSuperAdmin();
+      allow write: if isSuperAdmin();
+    }
+
+    // Developer profiles: developers can only manage their own profile record
+    match /developers/{developerId} {
+      allow read: if true;
+      allow create: if isSuperAdmin() || (
+        isSignedIn() &&
+        request.auth.uid == developerId &&
+        (!('userId' in request.resource.data) || request.resource.data.userId == request.auth.uid) &&
+        (!('uid' in request.resource.data) || request.resource.data.uid == request.auth.uid) &&
+        request.resource.data.isVerified != true
+      );
+      allow update: if isSuperAdmin() || (
+        isSignedIn() &&
+        request.auth.uid == developerId &&
+        (!('userId' in resource.data) || resource.data.userId == request.auth.uid) &&
+        request.resource.data.isVerified == resource.data.isVerified
+      );
+      allow delete: if isSuperAdmin();
+    }
+
+    function isVerifiedDirectPublishApp(data) {
+      return isSignedIn() &&
+        data.isAdminSpecial != true &&
+        data.apkMetadataVerified == true &&
+        data.sha256 is string &&
+        data.sha256.size() == 64 &&
+        data.apkUrl is string &&
+        data.apkUrl.matches('^https://.*') &&
+        data.publicationStatus in ['PUBLISHED', 'PENDING_REVIEW', 'DRAFT'] &&
+        (data.publicationStatus != 'PUBLISHED' || data.isVisible == true);
+    }
+
+    function isVerifiedDirectPublishRelease(appId, data) {
+      return isSignedIn() &&
+        isAppDeveloper(appId) &&
+        data.apkMetadataVerified == true &&
+        data.sha256 is string &&
+        data.sha256.size() == 64 &&
+        data.apkUrl is string &&
+        data.apkUrl.matches('^https://.*') &&
+        data.status in ['PUBLISHED', 'PENDING_REVIEW', 'DRAFT', 'published', 'pending', 'draft'];
+    }
+
+    // Store Apps & nested Releases / Real Analytics subcollections
+    match /apps/{appId} {
+      allow read: if resource.data.isVisible == true ||
+        resource.data.publicationStatus in ['PUBLISHED', 'APPROVED'] ||
+        resource.data.status in ['published', 'approved', 'PUBLISHED', 'APPROVED'] ||
+        isSuperAdmin() ||
+        (isSignedIn() && (
+          resource.data.developerId == request.auth.uid ||
+          resource.data.developerUid == request.auth.uid
+        ));
+
+      allow create: if isSignedIn() && (
+        isSuperAdmin() ||
+        ((request.resource.data.developerId == request.auth.uid ||
+          request.resource.data.developerUid == request.auth.uid) &&
+          (
+            (request.resource.data.isVisible != true &&
+             request.resource.data.publicationStatus in ['PENDING_REVIEW', 'DRAFT']) ||
+            isVerifiedDirectPublishApp(request.resource.data)
+          ))
+      );
+
+      allow update: if isSuperAdmin() || (
+        isSignedIn() &&
+        (resource.data.developerId == request.auth.uid ||
+         resource.data.developerUid == request.auth.uid) &&
+        request.resource.data.developerId == resource.data.developerId &&
+        request.resource.data.developerUid == resource.data.developerUid &&
+        (
+          (request.resource.data.publicationStatus == resource.data.publicationStatus &&
+           request.resource.data.isVisible == resource.data.isVisible) ||
+          (resource.data.publicationStatus in ['DRAFT', 'PENDING_REVIEW', 'CHANGES_REQUESTED', 'REJECTED'] &&
+           request.resource.data.publicationStatus in ['DRAFT', 'PENDING_REVIEW'] &&
+           request.resource.data.isVisible != true) ||
+          isVerifiedDirectPublishApp(request.resource.data)
+        )
+      ) || (
+        isSignedIn() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'installStarted',
+          'installCompleted',
+          'uniqueInstallsCount',
+          'downloadCount',
+          'downloadsCount',
+          'downloads',
+          'updatedAt'
+        ])
+      );
+
+      allow delete: if isSuperAdmin() || isAppDeveloper(appId);
+
+      match /releases/{releaseId} {
+        allow read: if resource.data.status in ['published', 'PUBLISHED', 'approved', 'APPROVED'] ||
+          isSuperAdmin() ||
+          isAppDeveloper(appId);
+        allow create: if isSuperAdmin() || (
+          isAppDeveloper(appId) && (
+            request.resource.data.status in ['DRAFT', 'PENDING_REVIEW', 'draft', 'pending'] ||
+            isVerifiedDirectPublishRelease(appId, request.resource.data)
+          )
+        );
+        allow update: if isSuperAdmin() || (
+          isAppDeveloper(appId) && (
+            (resource.data.status in ['DRAFT', 'PENDING_REVIEW', 'CHANGES_REQUESTED', 'REJECTED', 'draft', 'pending'] &&
+             request.resource.data.status in ['DRAFT', 'PENDING_REVIEW', 'draft', 'pending']) ||
+            isVerifiedDirectPublishRelease(appId, request.resource.data)
+          )
+        );
+        allow delete: if isSuperAdmin() || (
+          isAppDeveloper(appId) &&
+          !(resource.data.status in ['published', 'PUBLISHED', 'approved', 'APPROVED'])
+        );
+      }
+
+      // Real daily install telemetry: developers see analytics ONLY for their own apps
+      match /installsByDay/{dayKey} {
+        allow read: if isSuperAdmin() || isAppDeveloper(appId);
+        allow create, update: if isSignedIn() &&
+          request.resource.data.keys().hasOnly(['date', 'count', 'updatedAt']) &&
+          request.resource.data.count is int;
+        allow delete: if isSuperAdmin();
+      }
+
+      // Unique per-user installs counter guard
+      match /uniqueInstalls/{uid} {
+        allow read: if isSuperAdmin() || isOwner(uid) || isAppDeveloper(appId);
+        allow create, update: if isOwner(uid);
+        allow delete: if isSuperAdmin();
+      }
+    }
+
+    // Top-level releases collection (only Super Admin custom claim can approve/publish unverified records; verified owner releases can publish safely)
+    match /releases/{releaseId} {
+      allow read: if (isSignedIn() && resource.data.status in ['published', 'PUBLISHED', 'approved', 'APPROVED']) ||
+        isSuperAdmin() ||
+        (isSignedIn() && (resource.data.developerId == request.auth.uid || resource.data.developerUid == request.auth.uid));
+      allow create: if isSuperAdmin() || (
+        isSignedIn() &&
+        (request.resource.data.developerId == request.auth.uid || request.resource.data.developerUid == request.auth.uid) &&
+        (
+          request.resource.data.status in ['DRAFT', 'PENDING_REVIEW', 'draft', 'pending'] ||
+          (request.resource.data.apkMetadataVerified == true &&
+           request.resource.data.sha256 is string &&
+           request.resource.data.sha256.size() == 64 &&
+           request.resource.data.apkUrl is string &&
+           request.resource.data.apkUrl.matches('^https://.*') &&
+           request.resource.data.status in ['PUBLISHED', 'published'])
+        )
+      );
+      allow update: if isSuperAdmin() || (
+        isSignedIn() &&
+        (resource.data.developerId == request.auth.uid || resource.data.developerUid == request.auth.uid) &&
+        request.resource.data.developerId == resource.data.developerId &&
+        (
+          (resource.data.status in ['DRAFT', 'PENDING_REVIEW', 'CHANGES_REQUESTED', 'REJECTED', 'draft', 'pending'] &&
+           request.resource.data.status in ['DRAFT', 'PENDING_REVIEW', 'draft', 'pending']) ||
+          (request.resource.data.apkMetadataVerified == true &&
+           request.resource.data.sha256 is string &&
+           request.resource.data.sha256.size() == 64 &&
+           request.resource.data.apkUrl is string &&
+           request.resource.data.apkUrl.matches('^https://.*') &&
+           request.resource.data.status in ['PUBLISHED', 'published'])
+        )
+      );
+      allow delete: if isSuperAdmin() || (
+        isSignedIn() &&
+        (resource.data.developerId == request.auth.uid || resource.data.developerUid == request.auth.uid) &&
+        !(resource.data.status in ['published', 'PUBLISHED', 'approved', 'APPROVED'])
+      );
+    }
+
+    match /app_releases/{releaseId} {
+      allow read: if resource.data.status in ['published', 'PUBLISHED', 'approved', 'APPROVED'] ||
+        isSuperAdmin() ||
+        (isSignedIn() && (resource.data.developerId == request.auth.uid || resource.data.developerUid == request.auth.uid));
+      allow create: if isSuperAdmin() || (
+        isSignedIn() &&
+        (request.resource.data.developerId == request.auth.uid || request.resource.data.developerUid == request.auth.uid) &&
+        (
+          request.resource.data.status in ['DRAFT', 'PENDING_REVIEW', 'draft', 'pending'] ||
+          (request.resource.data.apkMetadataVerified == true &&
+           request.resource.data.sha256 is string &&
+           request.resource.data.sha256.size() == 64 &&
+           request.resource.data.apkUrl is string &&
+           request.resource.data.apkUrl.matches('^https://.*') &&
+           request.resource.data.status in ['PUBLISHED', 'published'])
+        )
+      );
+      allow update: if isSuperAdmin() || (
+        isSignedIn() &&
+        (resource.data.developerId == request.auth.uid || resource.data.developerUid == request.auth.uid) &&
+        request.resource.data.developerId == resource.data.developerId &&
+        (
+          (resource.data.status in ['DRAFT', 'PENDING_REVIEW', 'CHANGES_REQUESTED', 'REJECTED', 'draft', 'pending'] &&
+           request.resource.data.status in ['DRAFT', 'PENDING_REVIEW', 'draft', 'pending']) ||
+          (request.resource.data.apkMetadataVerified == true &&
+           request.resource.data.sha256 is string &&
+           request.resource.data.sha256.size() == 64 &&
+           request.resource.data.apkUrl is string &&
+           request.resource.data.apkUrl.matches('^https://.*') &&
+           request.resource.data.status in ['PUBLISHED', 'published'])
+        )
+      );
+      allow delete: if isSuperAdmin() || (
+        isSignedIn() &&
+        (resource.data.developerId == request.auth.uid || resource.data.developerUid == request.auth.uid) &&
+        !(resource.data.status in ['published', 'PUBLISHED', 'approved', 'APPROVED'])
+      );
+    }
+
+    // Installations per user
+    match /installations/{installationId} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create, update: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow delete: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+    }
+
+    // Downloads telemetry
+    match /downloads/{downloadId} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if isAdmin();
+    }
+
+    // Reviews + Helpful Upvoting
+    match /reviews/{reviewId} {
+      allow read: if true;
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow update: if isAdmin() ||
+        (isSignedIn() && resource.data.userId == request.auth.uid) ||
+        (isSignedIn() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['helpfulCount', 'upvoterUids']));
+      allow delete: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+    }
+
+    // Reports
+    match /reports/{reportId} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if isAdmin();
+    }
+
+    // Short-form vertical app preview Reels
+    match /reels/{reelId} {
+      allow read: if resource == null ||
+        !('status' in resource.data) ||
+        resource.data.status in ['published', 'PUBLISHED', 'approved', 'APPROVED'] ||
+        isAdmin() ||
+        (isSignedIn() && resource.data.creatorUid == request.auth.uid);
+      allow create: if isSignedIn() && (
+        isAdmin() ||
+        (request.resource.data.creatorUid == request.auth.uid &&
+          request.resource.data.videoUrl is string &&
+          request.resource.data.title is string)
+      );
+      allow update: if isAdmin() ||
+        (isSignedIn() && resource.data.creatorUid == request.auth.uid) ||
+        (isSignedIn() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likesCount', 'likedByUids', 'viewsCount', 'updatedAt']));
+      allow delete: if isAdmin() || (isSignedIn() && resource.data.creatorUid == request.auth.uid);
+
+      match /comments/{commentId} {
+        allow read: if true;
+        allow create: if isSignedIn() &&
+          request.resource.data.authorUid == request.auth.uid &&
+          request.resource.data.text is string &&
+          request.resource.data.text.size() > 0 &&
+          request.resource.data.text.size() <= 500;
+        allow delete: if isAdmin() || (isSignedIn() && resource.data.authorUid == request.auth.uid);
+        allow update: if isAdmin();
+      }
+    }
+
+    // Admin audit logs & Store self-update config
+    match /auditLogs/{logId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /admin_actions/{actionId} {
+      allow read, write: if isAdmin();
+    }
+
+    // Canonical Store Self-Update Metadata Collection (storeUpdates/latest)
+    match /storeUpdates/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /store_config/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    match /app_config/{docId} {
+      allow read: if isSignedIn() && docId != 'ai_agent_secrets';
+      allow write: if isAdmin();
+    }
+
+    match /store_releases/{releaseId} {
+      allow read: if (isSignedIn() && resource.data.status in ['published', 'PUBLISHED']) || isAdmin();
+      allow write: if isAdmin();
+    }
+
+    match /remote_config/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Structured error_logs: any signed-in user may report failures; only admins can read/manage
+    match /error_logs/{logId} {
+      allow create: if isSignedIn() && (
+        !('userId' in request.resource.data) ||
+        request.resource.data.userId == request.auth.uid
+      );
+      allow read, update, delete: if isAdmin();
+    }
+
+    // AI Fix Agent audit log & pending code fixes: strictly admin-only
+    match /agent_audit_log/{logId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /pending_code_fixes/{fixId} {
+      allow read, write: if isAdmin();
+    }
+
+    // AI API keys & sensitive admin secrets: completely inaccessible from any client
+    match /admin_secrets/{docId} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "name": "moonask-store-functions",
+  "description": "Cloud Functions for MoonAsk Store self-update, release health monitoring, APK verification & malware scanning, RBAC custom claims, and AI Fix Agent",
+  "main": "index.js",
+  "engines": {
+    "node": "20"
+  },
+  "scripts": {
+    "lint": "node --check index.js"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.0.0",
+    "firebase-functions": "^6.1.0"
+  }
+}
